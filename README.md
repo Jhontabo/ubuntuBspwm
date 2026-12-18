@@ -19,7 +19,7 @@ This setup is based on [ZLCube/KaliBspwm](https://github.com/ZLCube/KaliBspwm), 
 - Kitty + Rofi themed configuration
 - Zsh with Starship
 - Included custom scripts (`screenshot`, `whichSystem.py`, `wall`, `file-manager-smart`, polybar helpers)
-- Built-in wallpaper and font collection
+- Built-in wallpaper collection; Hack Nerd Font (v3) is downloaded during install
 - One-command installer for Ubuntu/Desktop and Ubuntu/Server scenarios
 
 ## Requirements
@@ -44,7 +44,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Jhontabo/ubuntuBspwm/main/bo
 ### Standard Install (`git clone`)
 
 ```bash
-git clone https://github.com/Jhontabo/ubuntuBspwm.git
+git clone --depth 1 https://github.com/Jhontabo/ubuntuBspwm.git
 cd ubuntuBspwm
 chmod +x install.sh
 ./install.sh
@@ -58,15 +58,43 @@ chmod +x uninstall.sh
 ./uninstall.sh
 ```
 
+- Restores your configs from the **oldest** backup (`~/.config-backup-ubuntuBspwm-*`), which is the one taken before the first install. To use another one: `UBUNTUBSPWM_BACKUP=~/.config-backup-ubuntuBspwm-YYYYmmdd-HHMMSS ./uninstall.sh`
+- Removes only the wallpapers this repo installed. Your own files in `~/Wallpaper` and `~/ScreenShots` are kept.
+
 ## What `install.sh` Does
 
-- Installs required packages (BSPWM, SXHKD, Polybar, Picom, Kitty, Rofi, Zsh, etc.)
+- Installs required packages (BSPWM, SXHKD, Polybar, Picom, Kitty, Rofi, Zsh, etc.) plus optional extras when available (dunst, gammastep, nm-applet, flameshot...)
 - Copies repo configs to `~/.config`
 - Installs wallpapers to `~/Wallpaper`
-- Installs included fonts to `~/.local/share/fonts`
+- Downloads Hack Nerd Font to `~/.local/share/fonts/ubuntuBspwm`
 - Installs helper scripts to `/usr/local/bin` and `~/.local/bin`
 - Configures Zsh + Starship
-- Creates backups of existing configs before replacing them
+- Installs Homebrew (if missing) to get a recent Neovim, and replaces `~/.config/nvim` with the LazyVim starter
+- Sets BSPWM as the session in `~/.dmrc`, `~/.xsession` and `~/.xinitrc`
+- Creates backups of everything it replaces in `~/.config-backup-ubuntuBspwm-<date>`
+
+## Keybindings
+
+| Keys | Action |
+| --- | --- |
+| `Alt + Enter` | Terminal (Kitty) |
+| `Alt + D` | App launcher (Rofi) |
+| `Alt + Q` | Close window |
+| `Alt + H/J/K/L` | Focus window left/down/up/right |
+| `Alt + Shift + H/J/K/L` | Resize window |
+| `Alt + 1..0` / `Alt + Shift + 1..0` | Go to / send window to workspace |
+| `Alt + F` | Toggle fullscreen |
+| `Alt + S` / `Alt + Shift + Space` | Floating window |
+| `Alt + E` | File manager |
+| `Alt + W` | Web browser |
+| `Alt + Shift + W` | Wallpaper picker |
+| `Alt + A` / `Alt + Ctrl + A` | Audio output menu / quick switch |
+| `Super + Space` | Toggle keyboard layout (us / latam) |
+| `Super + Shift + S` / `Print` | Screenshot (area / full screen) |
+| `Alt + Shift + R` | Reload SXHKD |
+| `Alt + Shift + E` | Restart BSPWM |
+
+All bindings live in [`Config/sxhkd/sxhkdrc`](./Config/sxhkd/sxhkdrc).
 
 ## Repository Structure
 
@@ -74,8 +102,6 @@ chmod +x uninstall.sh
 ubuntuBspwm/
 ├── Config/          # bspwm, sxhkd, polybar, picom, kitty, and helper configs
 ├── .config/         # extra user config files copied by the installer (Starship)
-├── fonts/           # bundled fonts
-├── kitty/           # legacy kitty config mirror
 ├── rofi/            # rofi config and themes
 ├── scripts/         # utility scripts installed locally/system-wide
 ├── screenshots/     # desktop preview images used in README
