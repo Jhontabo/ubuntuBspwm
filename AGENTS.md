@@ -4,9 +4,9 @@
 This repository ships a BSPWM desktop setup for Ubuntu/Debian.
 - `install.sh`, `uninstall.sh`, `bootstrap.sh`: main lifecycle scripts.
 - `Config/`: desktop configuration copied into `~/.config` (`bspwm`, `sxhkd`, `polybar`, `picom`, `kitty`, `bin`).
-- `rofi/`, `kitty/`: additional theme/config sources used during install.
+- `rofi/`: rofi config and themes copied during install.
 - `scripts/`: helper executables installed to `/usr/local/bin` (for example `screenshot`, `whichSystem.py`).
-- `fonts/`, `Wallpaper/`, `screenshots/`: bundled assets.
+- `Wallpaper/`, `screenshots/`: bundled assets. Fonts are not bundled: `install.sh` downloads Hack Nerd Font.
 
 ## Build, Test, and Development Commands
 There is no compile step; changes are validated by running installer scripts.

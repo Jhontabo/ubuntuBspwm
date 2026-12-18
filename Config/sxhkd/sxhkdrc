@@ -4,7 +4,7 @@
 
 # terminal emulator
 alt + Return
-	/home/jhontabo/.local/bin/kitty
+	kitty
 
 # program launcher
 alt + d
@@ -74,9 +74,9 @@ ctrl + shift + {h,j,k,l}
 # state/flags #
 ###############
 
-# set the window state
-alt + {shift + t,s,f}
-	bspc node -t {pseudo_tiled,floating,fullscreen}
+# set the window state (alt + f is the fullscreen toggle defined above)
+alt + {shift + t,s}
+	bspc node -t {pseudo_tiled,floating}
 
 # set the node flags
 alt + ctrl + {m,x,y,z}
@@ -115,13 +115,6 @@ alt + {o,i}
 # focus or send to the given desktop
 alt + {_,shift + }{1-9,0}
 	bspc {desktop -f,node -d} '^{1-9,10}'
-
-# focus or send to the given desktop (alt + number)
-alt + {1-9,0}
-	bspc desktop -f '^{1-10}'
-
-alt + shift + {1-9,0}
-	bspc node -d '^{1-10}'
 
 # move workspace to monitor
 alt + shift + a
@@ -185,7 +178,7 @@ alt + e
 	~/.local/bin/file-manager-smart
 
 # browser
-alt + b
+alt + w
 	xdg-open https://www.mozilla.org
 
 # BurpSuite
@@ -209,9 +202,6 @@ Print
 alt + Print
 	sh -c 'if command -v flameshot >/dev/null 2>&1; then flameshot screen -c; else screenshot window; fi'
 
-ctrl + shift + s
-	sh -c 'if command -v flameshot >/dev/null 2>&1; then flameshot gui; else screenshot select; fi'
-
 ###############
 # Volume #
 ###############
@@ -230,15 +220,15 @@ alt + a
 	~/.config/bspwm/scripts/audio_switcher
 
 # quick toggle audio output
-alt + shift + a
+alt + ctrl + a
 	~/.config/bspwm/scripts/audio_toggle
 
 #######################
 # Keyboard layout toggle #
 #######################
 
-ctrl + space
-    ~/.config/polybar/scripts/kbd-toggle
+super + space
+	~/.config/polybar/scripts/kbd-toggle
 
 ###############
 # Spotify #
