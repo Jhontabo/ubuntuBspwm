@@ -7,10 +7,23 @@ if [[ "${EUID}" -eq 0 ]]; then
   exit 1
 fi
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
 log() { printf '[+] %s\n' "$*"; }
 warn() { printf '[!] %s\n' "$*"; }
 
-LATEST_BACKUP="$(ls -1dt "$HOME"/.config-backup-ubuntuBspwm-* 2>/dev/null | head -n 1 || true)"
+# Restore from the OLDEST backup by default: it holds the configs that existed
+# before the first install. Later backups only contain this repo's own files
+# (taken when re-running install.sh). Override with UBUNTUBSPWM_BACKUP=/path.
+if [[ -n "${UBUNTUBSPWM_BACKUP:-}" ]]; then
+  [[ -d "$UBUNTUBSPWM_BACKUP" ]] || { warn "UBUNTUBSPWM_BACKUP is not a directory: $UBUNTUBSPWM_BACKUP"; exit 1; }
+  RESTORE_BACKUP="$UBUNTUBSPWM_BACKUP"
+else
+  # Backup names end in YYYYmmdd-HHMMSS, so the glob's sorted order is oldest first.
+  backups=("$HOME"/.config-backup-ubuntuBspwm-*)
+  RESTORE_BACKUP=""
+  [[ -d "${backups[0]}" ]] && RESTORE_BACKUP="${backups[0]}"
+fi
 
 remove_path() {
   local target="$1"
@@ -23,9 +36,9 @@ remove_path() {
 restore_from_backup_if_exists() {
   local source_name="$1"
   local destination="$2"
-  local source_path="$LATEST_BACKUP/$source_name"
+  local source_path="$RESTORE_BACKUP/$source_name"
 
-  if [[ -n "$LATEST_BACKUP" && -e "$source_path" ]]; then
+  if [[ -n "$RESTORE_BACKUP" && -e "$source_path" ]]; then
     rm -rf "$destination"
     mkdir -p "$(dirname "$destination")"
     cp -a "$source_path" "$destination"
@@ -52,16 +65,30 @@ remove_path "$HOME/.cache/nvim"
 remove_path "$HOME/.dmrc"
 remove_path "$HOME/.xsession"
 remove_path "$HOME/.xinitrc"
-remove_path "$HOME/Wallpaper"
-remove_path "$HOME/ScreenShots"
 remove_path "$HOME/.zshrc"
 
+# Only remove the wallpapers this repo installed; keep the user's own files.
+if [[ -d "$SCRIPT_DIR/Wallpaper" && -d "$HOME/Wallpaper" ]]; then
+  for wallpaper in "$SCRIPT_DIR"/Wallpaper/*; do
+    [[ -f "$wallpaper" ]] || continue
+    remove_path "$HOME/Wallpaper/$(basename "$wallpaper")"
+  done
+elif [[ -d "$HOME/Wallpaper" ]]; then
+  warn "Run uninstall.sh from the repo folder to remove the bundled wallpapers. ~/Wallpaper was left untouched."
+fi
+
+# Remove the folders only if they are now empty (screenshots are user data).
+rmdir "$HOME/Wallpaper" 2>/dev/null || true
+rmdir "$HOME/ScreenShots" 2>/dev/null || true
+
 log "Removing installed fonts from ~/.local/share/fonts..."
+remove_path "$HOME/.local/share/fonts/ubuntuBspwm"
 if [[ -d "$HOME/.local/share/fonts" ]]; then
+  # Fonts copied by older versions of install.sh (bundled Nerd Fonts v2).
   find "$HOME/.local/share/fonts" -maxdepth 1 -type f \
-    \( -name '*Nerd Font*' -o -name '3270*' -o -name 'Hurmit*' -o -name 'Hack*' \) \
+    \( -name 'Hack * Nerd Font Complete*' -o -name '3270*Nerd Font Complete*' -o -name 'Hurmit * Nerd Font Complete*' \) \
     -print -delete || true
-  fc-cache -fv >/dev/null || true
+  fc-cache -f >/dev/null || true
 fi
 
 log "Removing helper binaries from /usr/local/bin..."
@@ -71,8 +98,8 @@ else
   warn "sudo not found. Could not remove /usr/local/bin/whichSystem.py and /usr/local/bin/screenshot."
 fi
 
-if [[ -n "$LATEST_BACKUP" ]]; then
-  log "Found backup: $LATEST_BACKUP"
+if [[ -n "$RESTORE_BACKUP" ]]; then
+  log "Found backup: $RESTORE_BACKUP"
   restore_from_backup_if_exists "bspwm" "$HOME/.config/bspwm"
   restore_from_backup_if_exists "sxhkd" "$HOME/.config/sxhkd"
   restore_from_backup_if_exists "picom" "$HOME/.config/picom"
