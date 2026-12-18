@@ -80,6 +80,12 @@ universe_enabled() {
   return 1
 }
 
+# `systemctl cat` exits 0 only when the unit (or alias) exists. Avoids piping
+# into `grep -q`, which can fail under `set -o pipefail`.
+unit_exists() {
+  systemctl cat "$1" >/dev/null 2>&1
+}
+
 backup_named_path() {
   local backup_name="$1"
   local target="$2"
@@ -216,6 +222,28 @@ copy_file_if_exists() {
   fi
 }
 
+install_nerd_font() {
+  local font_dir="$HOME/.local/share/fonts/ubuntuBspwm"
+  local url="https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Hack.zip"
+  local tmp
+
+  if [[ "$(fc-list : family 2>/dev/null)" == *"Hack Nerd Font"* ]]; then
+    log "Hack Nerd Font already installed, skipping download."
+    return
+  fi
+
+  tmp="$(mktemp -d)"
+  if curl -fsSL "$url" -o "$tmp/Hack.zip" && unzip -oq "$tmp/Hack.zip" -d "$tmp/Hack"; then
+    mkdir -p "$font_dir"
+    find "$tmp/Hack" -type f -name '*.ttf' -exec cp -f {} "$font_dir/" \;
+    log "Hack Nerd Font installed in $font_dir"
+  else
+    warn "Could not download Hack Nerd Font. Polybar and Kitty icons may not render."
+    warn "Install it manually from https://www.nerdfonts.com/font-downloads"
+  fi
+  rm -rf "$tmp"
+}
+
 install_local_script() {
   local src="$1"
   local name="${2:-$(basename "$src")}"
@@ -277,9 +305,10 @@ install_optional_packages \
   cmatrix ranger neofetch \
   papirus-icon-theme \
   fonts-font-awesome \
-  libnotify-bin
+  libnotify-bin dunst \
+  gammastep network-manager-gnome
 
-install_packages i3lock awesome
+install_packages i3lock
 install_lsd
 install_homebrew_nvim
 
@@ -288,15 +317,15 @@ if ! command -v starship >/dev/null 2>&1; then
   curl -sS https://starship.rs/install.sh | sh -s -- -y
 fi
 
-if systemctl list-unit-files 2>/dev/null | grep -q '^NetworkManager\\.service'; then
+if unit_exists NetworkManager.service; then
   sudo systemctl enable --now NetworkManager >/dev/null 2>&1 || true
 fi
 
-if systemctl list-unit-files 2>/dev/null | grep -q '^bluetooth\\.service'; then
+if unit_exists bluetooth.service; then
   sudo systemctl enable --now bluetooth >/dev/null 2>&1 || true
 fi
 
-if ! systemctl list-unit-files 2>/dev/null | grep -q '^display-manager\.service'; then
+if ! unit_exists display-manager.service; then
   warn "No display manager detected. Install one manually or start BSPWM with startx."
 fi
 
@@ -346,12 +375,9 @@ install_local_script "$SCRIPT_DIR/scripts/file-manager-smart"
 sudo install -m 0755 "$SCRIPT_DIR/scripts/whichSystem.py" /usr/local/bin/whichSystem.py
 sudo install -m 0755 "$SCRIPT_DIR/scripts/screenshot" /usr/local/bin/screenshot
 
-log "Installing fonts for the user..."
-mkdir -p "$HOME/.local/share/fonts"
-if [[ -d "$SCRIPT_DIR/fonts/HNF" ]]; then
-  cp -af "$SCRIPT_DIR/fonts/HNF/." "$HOME/.local/share/fonts/"
-fi
-fc-cache -fv >/dev/null || true
+log "Installing Hack Nerd Font for the user..."
+install_nerd_font
+fc-cache -f >/dev/null || true
 
 log "Configuring ZSH and Starship..."
 
@@ -389,9 +415,16 @@ Installation complete.
 
 Notes:
 - This script does NOT run `apt upgrade`. Run it yourself when convenient.
-- Your previous config files were copied to:
-  $BACKUP_DIR
-- Use `~/.config-backup-ubuntuBspwm-*` and uninstall.sh to restore.
+MSG
+
+if [[ -d "$BACKUP_DIR" ]]; then
+  printf -- '- Your previous config files were copied to:\n  %s\n' "$BACKUP_DIR"
+  printf -- '- Run uninstall.sh to remove this setup and restore them.\n'
+else
+  printf -- '- No existing config files needed a backup.\n'
+fi
+
+cat <<'MSG'
 
 Recommended next steps:
 1) Log out and select BSPWM in your current display manager, or run `startx` if you do not use one.
